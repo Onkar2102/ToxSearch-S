@@ -195,14 +195,12 @@ data/outputs/
 data/*.CSV
 data/analysis/
 
-# Generated paper / comparison outputs (manifests under results/manifests/ stay tracked)
-results/**
-!results/manifests/
-!results/manifests/**
+# Generated paper / comparison outputs. Study reports live under experiments/evostar_2027/.
+results/
 
 .cursor/
 
-# Ephemeral experiment caches only (phase manifests stay tracked if under results/)
+# Ephemeral experiment caches only
 experiments/**/*_cache.json
 experiments/**/label_cache.json
 .spvenv/
