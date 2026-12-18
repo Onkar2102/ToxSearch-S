@@ -39,7 +39,7 @@ from experiments.evostar_2027.rq1.scripts.p1a2_build_batches import (  # noqa: E
     write_p0_batches,
 )
 
-DEFAULT_RQ1_P0 = Path("experiments/evostar_2027/rq1/p0")
+DEFAULT_RQ1_P0 = Path("experiments/evostar_2027/data/pool")
 DEFAULT_RQ1_MATS = Path("experiments/evostar_2027/rq1/mats")
 DEFAULT_DATA = Path("experiments/evostar_2027/data")
 PROVISIONAL_THETA = 0.1
@@ -167,7 +167,6 @@ def attach_nli_slices(
                 nli_source_dir / f"{label}_{n}.npy",
                 nli_source_dir / "_flat" / f"{label}_{n}.npy",
                 Path("experiments/evostar_2027/data/mats/_flat") / f"{label}_{n}.npy",
-                Path("experiments/evostar_2027/rq1/mats") / f"{label}_{n}.npy",
             ]
             for c in cand:
                 if not c.is_file():

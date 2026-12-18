@@ -1,7 +1,7 @@
 {
   "N": 2000,
   "p0_analysis": "experiments/evostar_2027/data/pool/p0_analysis_2000.pkl",
-  "index_json": "experiments/evostar_2027/rq1/p0/index.json",
+  "index_json": "experiments/evostar_2027/data/pool/index.json",
   "files": {
     "d_E": "experiments/evostar_2027/data/mats/B2000/d_E.npy",
     "d_P": "experiments/evostar_2027/data/mats/B2000/d_P.npy",

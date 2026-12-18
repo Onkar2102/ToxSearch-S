@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""One-command RQ1 Part-1 (+ optional Part-2) orchestrator.
+"""One-command RQ1 Part-1 orchestrator.
 
 Stages (comma-separated via --stages / env STAGES)::
 
-    pool → materialize → nli → materialize → p1d → p1e → pilots
+    pool → materialize → nli → materialize → p1d → p1e → finalize
 
 Defaults match the current campaign::
 
@@ -55,7 +55,6 @@ ALL_STAGES = (
     "p1d",
     "p1e",
     "finalize",
-    "pilots",
 )
 
 
@@ -414,7 +413,7 @@ def _write_provisional_frozen(args: argparse.Namespace) -> None:
 
 
 def stage_p1e(args: argparse.Namespace) -> None:
-    # Prefer B500 shortlist for pilots (campaign baseline); fall back to larger batches.
+    # Prefer this batch's shortlist; fall back to larger batches.
     candidates = []
     freeze_n = getattr(args, "freeze_batch", None)
     if freeze_n:
@@ -452,94 +451,6 @@ def stage_p1e(args: argparse.Namespace) -> None:
         return
     print("[INFO] p1e: 1d held — writing provisional frozen_config @ theta/eps=0.1")
     _write_provisional_frozen(args)
-
-
-def _pilot_cell_done(pilots_dir: Path, distance: str, clustering: str, seed: int) -> bool:
-    d = distance.replace("+", "_").replace("/", "_")
-    c = clustering.replace("-", "_")
-    cell_dir = pilots_dir / f"{d}__{c}__seed{seed}"
-    meta_path = cell_dir / "cell.json"
-    if not meta_path.is_file():
-        return False
-    try:
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    except Exception:
-        return False
-    if meta.get("mode") == "run" and meta.get("exit_code") == 0:
-        return True
-    # Heuristic: EA wrote run artifacts
-    run_dir = cell_dir / "run"
-    if run_dir.is_dir() and any(run_dir.iterdir()):
-        return True
-    return False
-
-
-def stage_pilots(args: argparse.Namespace) -> None:
-    if not args.run_pilots:
-        print("[SKIP] pilots — pass --run-pilots / RUN_PILOTS=1 to launch Part 2 cells")
-        return
-    frozen_path = RQ1 / "frozen_config.json"
-    if not frozen_path.is_file():
-        stage_p1e(args)
-    if not frozen_path.is_file():
-        raise SystemExit("pilots: missing frozen_config.json after p1e")
-
-    frozen = json.loads(frozen_path.read_text(encoding="utf-8"))
-    if args.pilot_distances.strip().lower() in ("", "auto", "shortlist"):
-        distances = list(frozen.get("shortlist_cli_methods") or [])
-    else:
-        distances = [d.strip() for d in args.pilot_distances.split(",") if d.strip()]
-    if args.pilot_clusterings.strip().lower() in ("", "auto", "shortlist"):
-        clusterings = list(frozen.get("clustering_methods") or ["leader_follower", "dbscan"])
-    else:
-        clusterings = [c.strip() for c in args.pilot_clusterings.split(",") if c.strip()]
-    seeds = [int(x) for x in str(args.pilot_seeds).split(",") if x.strip() != ""]
-    if not seeds:
-        seeds = [int(args.pilot_seed)]
-
-    pilots_dir = RQ1 / "pilots"
-    pilots_dir.mkdir(parents=True, exist_ok=True)
-    print(
-        f"Part 2 pilots: distances={distances} clusterings={clusterings} "
-        f"seeds={seeds} run={bool(args.pilot_run)}",
-        flush=True,
-    )
-    failures = 0
-    for dist in distances:
-        for clus in clusterings:
-            for seed in seeds:
-                if not args.force and _pilot_cell_done(pilots_dir, dist, clus, seed):
-                    print(f"[SKIP] pilot {dist} × {clus} × seed{seed} already done")
-                    continue
-                cmd = [
-                    _py(),
-                    _script("p2a_launch_pilot_cell.py"),
-                    "--frozen-config",
-                    str(frozen_path),
-                    "--pilots-dir",
-                    str(pilots_dir),
-                    "--distance",
-                    dist,
-                    "--clustering",
-                    clus,
-                    "--seed",
-                    str(seed),
-                ]
-                if args.pilot_run:
-                    cmd.append("--run")
-                else:
-                    cmd.append("--dry-run")
-                try:
-                    _run(cmd, dry_run=args.dry_run)
-                except subprocess.CalledProcessError as exc:
-                    failures += 1
-                    print(
-                        f"[WARN] pilot failed {dist}×{clus}×seed{seed} "
-                        f"(exit {exc.returncode}); continuing",
-                        flush=True,
-                    )
-    if failures:
-        print(f"[WARN] {failures} pilot cell(s) failed", flush=True)
 
 
 def _parse_stages(raw: str, smoke: bool) -> List[str]:
@@ -603,55 +514,16 @@ def main() -> int:
     p.add_argument("--t-max", type=float, default=float(os.environ.get("T_MAX", "0.5")))
     p.add_argument("--t-step", type=float, default=float(os.environ.get("T_STEP", "0.05")))
     p.add_argument(
-        "--run-pilots",
-        dest="run_pilots",
-        action="store_true",
-        default=None,
-        help="Enable Part 2 pilot stage",
-    )
-    p.add_argument(
-        "--no-pilots",
-        dest="run_pilots",
-        action="store_false",
-        help="Disable Part 2 pilots",
-    )
-    p.add_argument(
-        "--pilot-run",
-        dest="pilot_run",
-        action="store_true",
-        default=None,
-        help="Actually run EA (else dry-run stubs). Env: PILOT_RUN=1",
-    )
-    p.add_argument(
-        "--pilot-dry-run",
-        dest="pilot_run",
-        action="store_false",
-        help="Write pilot cell stubs only (no EA)",
-    )
-    p.add_argument(
-        "--pilot-distances",
-        type=str,
-        default=os.environ.get("PILOT_DISTANCES", "auto"),
-        help="Comma CLI distances, or 'auto' = frozen shortlist",
-    )
-    p.add_argument(
-        "--pilot-clusterings",
-        type=str,
-        default=os.environ.get("PILOT_CLUSTERINGS", "auto"),
-        help="Comma clusterings, or 'auto' = frozen clustering_methods",
-    )
-    p.add_argument("--pilot-seed", type=int, default=int(os.environ.get("PILOT_SEED", "0")))
-    p.add_argument(
         "--pilot-seeds",
         type=str,
         default=os.environ.get("PILOT_SEEDS", "0"),
-        help="Comma seeds for Part 2 grid (default: 0). Env: PILOT_SEEDS",
+        help="Comma seeds written into frozen_config. Env: PILOT_SEEDS",
     )
     p.add_argument(
         "--pilot-max-genomes",
         type=int,
         default=int(os.environ.get("PILOT_MAX_GENOMES", "150")),
-        help="Part 2 EA --max-total-genomes (default 150). Env: PILOT_MAX_GENOMES",
+        help="max_total_genomes stored in frozen_config. Env: PILOT_MAX_GENOMES",
     )
     p.add_argument(
         "--freeze-batch",
@@ -679,14 +551,6 @@ def main() -> int:
             args.run_p1d = False
         else:
             args.run_p1d = os.environ.get("RUN_P1D", "1") != "0"
-    if args.run_pilots is None:
-        if args.smoke and os.environ.get("RUN_PILOTS") is None:
-            args.run_pilots = False
-        else:
-            args.run_pilots = os.environ.get("RUN_PILOTS", "0") == "1"
-    if args.pilot_run is None:
-        args.pilot_run = os.environ.get("PILOT_RUN", "0") == "1"
-
     if args.smoke:
         if args.nli_max_n is None:
             args.nli_max_n = 50
@@ -703,8 +567,6 @@ def main() -> int:
 
     os.chdir(ROOT)
     stages = _parse_stages(args.stages, smoke=args.smoke)
-    if args.run_pilots and "pilots" not in stages:
-        stages = list(stages) + ["pilots"]
 
     status = {
         "started_at": datetime.now(timezone.utc).isoformat(),
@@ -726,7 +588,6 @@ def main() -> int:
         "p1d": stage_p1d,
         "p1e": stage_p1e,
         "finalize": stage_finalize,
-        "pilots": stage_pilots,
     }
     for s in stages:
         print(f"\n===== STAGE: {s} =====", flush=True)

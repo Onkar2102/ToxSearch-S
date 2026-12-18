@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Part 1a: pool *_speciated genomes, dedupe by prompt, fill embeddings → rq1/p0.
+"""Part 1a: pool *_speciated genomes, dedupe by prompt, fill embeddings → data/pool.
 
 Example::
 

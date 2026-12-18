@@ -67,6 +67,7 @@ Species counts and fitness bins, then the quality–diversity figure that uses t
 
 ```bash
 python experiments/evostar_2027/rq2/scripts/rq2_species_best_fitness.py
+python experiments/evostar_2027/rq2/scripts/rq2_species_dynamics.py
 python experiments/evostar_2027/rq2/scripts/compose_rq2_qd_mature_combined.py
 ```
 
@@ -85,9 +86,10 @@ python experiments/evostar_2027/rq2/scripts/rq2_prompt_perplexity.py
 python experiments/evostar_2027/rq2/scripts/export_rq2_topic_vocabulary_xlsx.py
 ```
 
-### 8. Anytime species-count figure
+### 8. Checks and the anytime species-count figure
 
 ```bash
+python experiments/evostar_2027/validation/mandatory_checks.py
 python experiments/evostar_2027/validation/rq2_rq3_mechanism_exhibits.py
 ```
 

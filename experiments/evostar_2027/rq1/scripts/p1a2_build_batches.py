@@ -3,7 +3,7 @@
 
 Writes::
 
-    experiments/evostar_2027/rq1/batches/
+    experiments/evostar_2027/data/batches/
       batch_index.json
       B1000/p0.pkl
       B2000/p0.pkl
@@ -13,9 +13,9 @@ Cheap mats ``d_E`` / ``d_P`` / ``d_EP`` are built once at full N and sliced::
 
     experiments/evostar_2027/rq1/mats/d_{E,P,EP}_{1000,2000,3139}.npy
 
-NLI (``d_N`` / ``d_negE``): not computed at 3139. If ``d_*_2000.npy`` exists
-(from p1c --max-n 2000), this script slices B1000. Otherwise see
-``batch_index.json`` → ``nli_commands``.
+The study NLI matrices are ``experiments/evostar_2027/data/mats/B{N}/d_N.npy``
+and ``d_negE.npy``. This script only slices flat ``d_*_{N}.npy`` already in
+``--mats-dir``.
 
 Example::
 
@@ -32,8 +32,8 @@ from typing import Any, Dict, List, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
-DEFAULT_P0 = Path("experiments/evostar_2027/rq1/p0")
-DEFAULT_BATCHES = Path("experiments/evostar_2027/rq1/batches")
+DEFAULT_P0 = Path("experiments/evostar_2027/data/pool")
+DEFAULT_BATCHES = Path("experiments/evostar_2027/data/batches")
 DEFAULT_MATS = Path("experiments/evostar_2027/rq1/mats")
 BATCH_SIZES: Tuple[int, ...] = (500, 1000, 2000, 3139)
 W_G, W_P = 0.7, 0.3

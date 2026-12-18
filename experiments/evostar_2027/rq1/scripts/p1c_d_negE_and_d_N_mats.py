@@ -51,7 +51,7 @@ import numpy as np
 
 from experiments.stage_analysis import stage_a
 
-DEFAULT_P0 = Path("experiments/evostar_2027/rq1/p0")
+DEFAULT_P0 = Path("experiments/evostar_2027/data/pool")
 DEFAULT_MATS = Path("experiments/evostar_2027/rq1/mats")
 
 
